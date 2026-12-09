@@ -45,10 +45,11 @@
 - [x] `.env.example` lengkap
 - [x] Konfigurasi development
 
-### Phase 6: PWA
-- [ ] manifest.json
-- [ ] Service worker
-- [ ] Icons
+### Phase 6: PWA — SELESAI
+- [x] manifest.json
+- [x] Service worker (sw.js)
+- [x] Icons (logo-chiflow.png, logo-chiflow-2.png)
+- [x] Layout update (manifest link, theme-color, apple-touch-icon, service worker registration)
 
 ## Catatan
 - Database target: PostgreSQL `cashflow-pg` (external, user-provided)
