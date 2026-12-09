@@ -1,6 +1,22 @@
 # Chiflow
 
-Cashflow Runway & Recurring Bills Tracker — aplikasi pelacakan keuangan pribadi dengan fitur recurring bills dan integrasi Discord bot (Hermes).
+<p align="center">
+  <img src="https://raw.githubusercontent.com/inandraaf/chiflow/main/public/images/logo-chiflow.png" alt="Chiflow Logo" width="120" />
+</p>
+
+<p align="center">
+  <strong>Cashflow Runway & Recurring Bills Tracker</strong> — aplikasi pelacakan keuangan pribadi dengan fitur recurring bills dan integrasi Discord bot (Hermes).
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Next.js-14-black?style=for-the-badge&logo=next.js" alt="Next.js" />
+  <img src="https://img.shields.io/badge/TypeScript-5.3-blue?style=for-the-badge&logo=typescript" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/PostgreSQL-cashflow--pg-blue?style=for-the-badge&logo=postgresql" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Prisma-5-black?style=for-the-badge&logo=prisma" alt="Prisma" />
+  <img src="https://img.shields.io/badge/NextAuth.js-4-blue?style=for-the-badge&logo=auth0" alt="NextAuth.js" />
+</p>
+
+---
 
 ## 📋 Deskripsi
 
@@ -8,15 +24,17 @@ Chiflow membantu Anda mengelola cashflow, melacak runway, dan mengatur tagihan b
 
 ## 🚀 Tech Stack
 
-- **Framework:** Next.js 14 (App Router, Server Actions)
-- **Language:** TypeScript 5.3
-- **Database:** PostgreSQL (`cashflow-pg`)
-- **ORM:** Prisma 5.22.0
-- **Auth:** NextAuth.js 4.24.0 (Credentials Provider)
-- **Password Hashing:** bcryptjs
-- **Validation:** Zod
-- **Discord Bot:** discord.js (Hermes)
-- **PWA:** manifest.json, service worker, icons
+| Kategori | Teknologi |
+|----------|-----------|
+| **Framework** | Next.js 14 (App Router, Server Actions) |
+| **Language** | TypeScript 5.3 |
+| **Database** | PostgreSQL (`cashflow-pg`) |
+| **ORM** | Prisma 5.22.0 |
+| **Auth** | NextAuth.js 4.24.0 (Credentials Provider) |
+| **Password Hashing** | bcryptjs |
+| **Validation** | Zod |
+| **Discord Bot** | discord.js (Hermes) |
+| **PWA** | manifest.json, service worker, icons |
 
 ## 📁 Struktur Proyek
 
@@ -132,12 +150,14 @@ Buka [http://localhost:3000](http://localhost:3000)
 
 ## 📊 Roadmap
 
-- [x] Phase 1: Fondasi Database & Prisma
-- [ ] Phase 2: Auth & Core API
-- [ ] Phase 3: Recurring Bills
-- [ ] Phase 4: Discord Bot (Hermes)
-- [ ] Phase 5: Environment Config
-- [ ] Phase 6: PWA
+| Phase | Fitur | Status |
+|-------|-------|--------|
+| Phase 1 | Fondasi Database & Prisma | ✅ Selesai |
+| Phase 2 | Auth & Core API | ✅ Selesai |
+| Phase 3 | Recurring Bills | ⏳ Belum |
+| Phase 4 | Discord Bot (Hermes) | ⏳ Belum |
+| Phase 5 | Environment Config | ⏳ Belum |
+| Phase 6 | PWA | ⏳ Belum |
 
 Lihat detail di `dokumen/07-progress-tracking.md`.
 
