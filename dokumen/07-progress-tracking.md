@@ -1,0 +1,55 @@
+# Progress Tracking & Perubahan Proyek
+
+## Nama Proyek
+- **Chiflow** (sebelumnya: cashflow-runway → NexaFlow → Chiflow)
+
+## Riwayat Perubahan
+
+| Tanggal | Perubahan | Detail |
+|---------|-----------|--------|
+| 2026-12-09 | Rename project | `cashflow-runway` → `NexaFlow` → `Chiflow` |
+| 2026-12-09 | Prisma schema fix | Tambah `recurringBills RecurringBill[]` pada model `Category` |
+| 2026-12-09 | Prisma generate | Berhasil generate Prisma Client v5.22.0 |
+| 2026-12-09 | TypeScript check | `tsc --noEmit` lolos (setelah hapus `prisma.config.ts`) |
+| 2026-12-09 | Dev server | Berjalan di `http://localhost:3000` |
+
+## Checklist Pengerjaan
+
+### Phase 1: Fondasi Database & Prisma — SELESAI
+- [x] Prisma schema dibuat (semua model)
+- [x] Prisma schema validation error diperbaiki (`Category.recurringBills`)
+- [x] `prisma generate` berhasil
+- [x] `prisma migrate dev --name init` — tabel dibuat di `cashflow-pg`
+- [x] `.env` dibuat (user: `postgres`, password: `root`)
+- [x] `tsc --noEmit` lolos
+
+### Phase 2: Auth & Core API
+- [ ] NextAuth.js setup (credentials provider)
+- [ ] Login/Register halaman
+- [ ] Protected routes
+- [ ] API routes core (transaksi, kategori, dll)
+
+### Phase 3: Recurring Bills
+- [ ] Manajemen recurring bills
+- [ ] Bill payments tracking
+- [ ] Otomatisasi pembuatan bill
+
+### Phase 4: Discord Bot (Hermes)
+- [ ] discord.js install
+- [ ] Bot command setup
+- [ ] Integrasi dengan database
+
+### Phase 5: Environment Config
+- [ ] `.env.example` lengkap
+- [ ] Konfigurasi development
+
+### Phase 6: PWA
+- [ ] manifest.json
+- [ ] Service worker
+- [ ] Icons
+
+## Catatan
+- Database target: PostgreSQL `cashflow-pg` (external, user-provided)
+- Prisma versi: 5.22.0 (downgrade dari 8 RC karena incompatibilitas)
+- NextAuth versi: 4.24.0
+- Next.js versi: 14.2.35
