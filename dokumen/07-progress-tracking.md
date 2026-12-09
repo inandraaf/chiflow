@@ -34,10 +34,12 @@
 - [x] Bill payments tracking
 - [x] Otomatisasi pembuatan bill
 
-### Phase 4: Discord Bot (Hermes)
-- [ ] discord.js install
-- [ ] Bot command setup
-- [ ] Integrasi dengan database
+### Phase 4: Discord Bot (Hermes) — SELESAI (setup awal)
+- [x] discord.js install
+- [x] Bot command setup (ping, saldo, daftar, transaksi, tagihan)
+- [x] Integrasi dengan database Prisma (User, Account, Transaction, RecurringBill)
+- [x] Event handlers (ready, messageCreate)
+- [x] npm script `bot` untuk menjalankan bot
 
 ### Phase 5: Environment Config
 - [ ] `.env.example` lengkap
