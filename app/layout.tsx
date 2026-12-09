@@ -1,6 +1,8 @@
+import { Navbar } from '@/components/Navbar'
+
 export const metadata = {
-  title: 'Cashflow Runway & Recurring Bills',
-  description: 'Track your cashflow, runway, and recurring bills',
+  title: 'Chiflow',
+  description: 'Cashflow Runway & Recurring Bills Tracker',
 }
 
 export default function RootLayout({
@@ -10,7 +12,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id">
-      <body>{children}</body>
+      <body>
+        <Navbar />
+        {children}
+      </body>
     </html>
   )
 }

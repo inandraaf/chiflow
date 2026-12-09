@@ -23,11 +23,11 @@
 - [x] `.env` dibuat (user: `postgres`, password: `root`)
 - [x] `tsc --noEmit` lolos
 
-### Phase 2: Auth & Core API
-- [ ] NextAuth.js setup (credentials provider)
-- [ ] Login/Register halaman
-- [ ] Protected routes
-- [ ] API routes core (transaksi, kategori, dll)
+### Phase 2: Auth & Core API — SELESAI
+- [x] NextAuth.js setup (credentials provider)
+- [x] Login/Register halaman
+- [x] Protected routes (middleware)
+- [x] API routes core (transaksi, kategori, account, salary, runway)
 
 ### Phase 3: Recurring Bills
 - [ ] Manajemen recurring bills
