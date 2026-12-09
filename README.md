@@ -154,9 +154,9 @@ Buka [http://localhost:3000](http://localhost:3000)
 |-------|-------|--------|
 | Phase 1 | Fondasi Database & Prisma | ✅ Selesai |
 | Phase 2 | Auth & Core API | ✅ Selesai |
-| Phase 3 | Recurring Bills | ⏳ Belum |
-| Phase 4 | Discord Bot (Hermes) | ⏳ Belum |
-| Phase 5 | Environment Config | ⏳ Belum |
+| Phase 3 | Recurring Bills | ✅ Selesai |
+| Phase 4 | Discord Bot (Hermes) | ✅ Selesai |
+| Phase 5 | Environment Config | 🔄 Sedang Berjalan |
 | Phase 6 | PWA | ⏳ Belum |
 
 Lihat detail di `dokumen/07-progress-tracking.md`.

@@ -41,9 +41,9 @@
 - [x] Event handlers (ready, messageCreate)
 - [x] npm script `bot` untuk menjalankan bot
 
-### Phase 5: Environment Config
-- [ ] `.env.example` lengkap
-- [ ] Konfigurasi development
+### Phase 5: Environment Config — SEDANG BERJALAN
+- [x] `.env.example` lengkap
+- [x] Konfigurasi development
 
 ### Phase 6: PWA
 - [ ] manifest.json
