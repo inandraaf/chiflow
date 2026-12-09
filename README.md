@@ -73,7 +73,7 @@ Edit `.env`:
 
 ```env
 # Database
-DATABASE_URL="postgresql://postgres:root@localhost:5432/cashflow-pg"
+DATABASE_URL="postgresql://user:password@localhost:5432/cashflow-pg"
 
 # NextAuth
 NEXTAUTH_SECRET="your-secret-here"
