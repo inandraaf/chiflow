@@ -1,7 +1,7 @@
 # Chiflow
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/inandraaf/chiflow/main/public/images/logo-chiflow.png" alt="Chiflow Logo" width="120" />
+  <img src="https://raw.githubusercontent.com/inandraaf/chiflow/main/public/images/logo-chiflow-2.png" alt="Chiflow Logo" width="120" />
 </p>
 
 <p align="center">

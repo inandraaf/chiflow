@@ -53,6 +53,14 @@ export default function DashboardPage() {
               <h4 className="font-medium text-gray-900">Runway</h4>
               <p className="text-sm text-gray-500">Pantau sisa waktu operasional</p>
             </Link>
+            <Link href="/dashboard/recurring-bills" className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+              <h4 className="font-medium text-gray-900">Tagihan Berulang</h4>
+              <p className="text-sm text-gray-500">Kelola tagihan berulang</p>
+            </Link>
+            <Link href="/dashboard/bill-payments" className="p-4 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+              <h4 className="font-medium text-gray-900">Pembayaran Tagihan</h4>
+              <p className="text-sm text-gray-500">Riwayat pembayaran tagihan</p>
+            </Link>
           </div>
         </div>
       </div>

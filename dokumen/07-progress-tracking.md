@@ -29,10 +29,10 @@
 - [x] Protected routes (middleware)
 - [x] API routes core (transaksi, kategori, account, salary, runway)
 
-### Phase 3: Recurring Bills
-- [ ] Manajemen recurring bills
-- [ ] Bill payments tracking
-- [ ] Otomatisasi pembuatan bill
+### Phase 3: Recurring Bills — SELESAI
+- [x] Manajemen recurring bills
+- [x] Bill payments tracking
+- [x] Otomatisasi pembuatan bill
 
 ### Phase 4: Discord Bot (Hermes)
 - [ ] discord.js install
