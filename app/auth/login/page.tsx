@@ -1,105 +1,118 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import { signIn } from 'next-auth/react'
-import { useRouter, usePathname } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Alert, Spinner } from '@/components/ui/feedback'
 
-export default function LoginPage() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+function LoginForm() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
-  const pathname = usePathname()
-  const callbackUrl = pathname.includes('callbackUrl')
-    ? new URLSearchParams(pathname.split('?')[1] ?? '').get('callbackUrl') ?? '/dashboard'
-    : '/dashboard'
+  const searchParams = useSearchParams()
+  const callbackUrl = searchParams.get('callbackUrl') || '/dashboard'
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-  e.preventDefault()
-  const formData = new FormData(e.currentTarget)
-  setError('')
-  setLoading(true)
+    e.preventDefault()
+    const formData = new FormData(e.currentTarget)
+    setError('')
+    setLoading(true)
 
-  try {
-    await signIn('credentials', {
-      email: formData.get('email') as string,
-      password: formData.get('password') as string,
-      redirect: false,
-    })
+    try {
+      const res = await signIn('credentials', {
+        email: formData.get('email') as string,
+        password: formData.get('password') as string,
+        redirect: false,
+      })
 
-    router.push(callbackUrl)
-    router.refresh()
-  } catch (err: any) {
-    setError(err.message || 'Login gagal')
-  } finally {
-    setLoading(false)
+      if (!res || res.error) {
+        setError(
+          res?.error === 'CredentialsSignin'
+            ? 'Email atau password salah.'
+            : res?.error || 'Login gagal. Coba lagi.'
+        )
+        return
+      }
+
+      router.push(callbackUrl)
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Login gagal. Coba lagi.')
+    } finally {
+      setLoading(false)
+    }
   }
-}
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full space-y-8 p-4">
-        <div>
-          <div className="flex items-center gap-2 mb-2">
-            <Image src="/images/logo-chiflow-2.png" alt="Chiflow" width={28} height={28} />
-            <h1 className="text-2xl font-bold text-gray-900">Chiflow</h1>
-          </div>
-          <p className="mt-2 text-gray-600">Masuk ke akun Anda</p>
+    <div>
+      <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">
+        Masuk
+      </h1>
+      <p className="mt-1 text-[13.5px] text-ink-3">
+        Gunakan email dan password akun Anda.
+      </p>
+
+      <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4">
+        {error && <Alert tone="error">{error}</Alert>}
+
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="nama@email.com"
+            autoFocus
+          />
         </div>
 
-        <div className="bg-white p-8 rounded-lg shadow-sm border border-gray-200">
-          {error && (
-            <div className="mb-4 p-3 rounded bg-red-50 text-red-700 text-sm border border-red-100">
-              {error}
-            </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="password">Password</Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            required
+            autoComplete="current-password"
+            placeholder="••••••••"
+          />
+        </div>
+
+        <Button type="submit" size="lg" className="mt-1 w-full" disabled={loading}>
+          {loading ? (
+            <>
+              <Spinner className="size-4 border-white/40 border-t-white" />
+              Memproses…
+            </>
+          ) : (
+            'Masuk'
           )}
+        </Button>
+      </form>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Email
-              </label>
-              <input
-                name="email"
-                type="email"
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-                placeholder="email@example.com"
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Password
-              </label>
-              <input
-                name="password"
-                type="password"
-                required
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
-            >
-              {loading ? 'Memproses...' : 'Masuk'}
-            </button>
-          </form>
-
-          <p className="text-center text-sm text-gray-600">
-            Belum punya akun?{' '}
-            <Link href="/auth/register" className="text-blue-600 hover:underline font-medium">
-              Daftar
-            </Link>
-          </p>
-        </div>
-      </div>
+      <p className="mt-6 text-center text-[13px] text-ink-3">
+        Belum punya akun?{' '}
+        <Link
+          href="/auth/register"
+          className="font-medium text-brand hover:underline"
+        >
+          Daftar
+        </Link>
+      </p>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   )
 }

@@ -1,114 +1,89 @@
 'use server'
 
-import { Prisma } from '@prisma/client'
+import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { requireUser } from '@/lib/session'
 import { z } from 'zod'
+import { firstError } from '@/lib/validation'
+import type { ActionResult } from './account'
 
 const categorySchema = z.object({
-  name: z.string().min(1, 'Nama kategori wajib diisi'),
-  type: z.enum(['INCOME', 'EXPENSE']),
-  isDefault: z.boolean().default(false),
-  userId: z.string().min(1, 'User ID wajib diisi'),
+  name: z.string().trim().min(1, 'Nama kategori wajib diisi').max(50),
+  type: z.enum(['INCOME', 'EXPENSE'], {
+    errorMap: () => ({ message: 'Jenis kategori tidak valid' }),
+  }),
 })
 
-export async function createCategory(formData: {
+export async function createCategory(input: {
   name: string
   type: string
-  isDefault?: boolean
-  userId: string
-}) {
-  const validated = categorySchema.safeParse(formData)
+}): Promise<ActionResult> {
+  const user = await requireUser()
+  const parsed = categorySchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
 
-  if (!validated.success) {
-    return { error: validated.error.errors[0].message }
-  }
+  const duplicate = await prisma.category.findFirst({
+    where: { userId: user.id, name: parsed.data.name, type: parsed.data.type },
+  })
+  if (duplicate) return { ok: false, error: 'Kategori dengan nama ini sudah ada' }
 
-  const { name, type, isDefault = false, userId } = validated.data
-
-  const category = await prisma.category.create({
-    data: {
-      name,
-      type,
-      isDefault,
-      userId,
-    },
+  await prisma.category.create({
+    data: { userId: user.id, name: parsed.data.name, type: parsed.data.type },
   })
 
-  return { success: true, category }
-}
-
-export async function getCategories(userId: string) {
-  const categories = await prisma.category.findMany({
-    where: { userId },
-    orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
-    include: {
-      _count: {
-        select: { transactions: true },
-      },
-    },
-  })
-
-  return categories
-}
-
-export async function getCategoryById(id: string, userId: string) {
-  const category = await prisma.category.findFirst({
-    where: { id, userId },
-  })
-
-  return category
+  revalidatePath('/dashboard/categories')
+  return { ok: true }
 }
 
 export async function updateCategory(
   id: string,
-  userId: string,
-  formData: {
-    name?: string
-    type?: string
-    isDefault?: boolean
-  }
-) {
-  const category = await prisma.category.findFirst({
-    where: { id, userId },
-  })
+  input: { name?: string; type?: string }
+): Promise<ActionResult> {
+  const user = await requireUser()
+  const existing = await prisma.category.findFirst({ where: { id, userId: user.id } })
+  if (!existing) return { ok: false, error: 'Kategori tidak ditemukan' }
 
-  if (!category) {
-    return { error: 'Kategori tidak ditemukan' }
-  }
+  const parsed = categorySchema.partial().safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
 
-  const updated = await prisma.category.update({
+  await prisma.category.update({
     where: { id },
     data: {
-      ...(formData.name && { name: formData.name }),
-      ...(formData.type && { type: formData.type }),
-      ...(formData.isDefault !== undefined && { isDefault: formData.isDefault }),
+      ...(parsed.data.name !== undefined && { name: parsed.data.name }),
+      ...(parsed.data.type !== undefined && { type: parsed.data.type }),
     },
   })
 
-  return { success: true, category: updated }
+  revalidatePath('/dashboard/categories')
+  return { ok: true }
 }
 
-export async function deleteCategory(id: string, userId: string) {
+export async function deleteCategory(id: string): Promise<ActionResult> {
+  const user = await requireUser()
   const category = await prisma.category.findFirst({
-    where: { id, userId },
+    where: { id, userId: user.id },
     include: {
-      _count: {
-        select: { transactions: true },
-      },
+      _count: { select: { transactions: true, recurringBills: true } },
     },
   })
-
-  if (!category) {
-    return { error: 'Kategori tidak ditemukan' }
-  }
-
+  if (!category) return { ok: false, error: 'Kategori tidak ditemukan' }
   if (category._count.transactions > 0) {
-    return { error: 'Tidak dapat menghapus kategori yang masih digunakan transaksi' }
+    return { ok: false, error: 'Kategori masih dipakai transaksi' }
+  }
+  if (category._count.recurringBills > 0) {
+    return { ok: false, error: 'Kategori masih dipakai tagihan berulang' }
   }
 
-  await prisma.category.delete({
-    where: { id },
-  })
+  await prisma.category.delete({ where: { id } })
+  revalidatePath('/dashboard/categories')
+  return { ok: true }
+}
 
-  return { success: true }
+export async function getCategories() {
+  const user = await requireUser()
+  return prisma.category.findMany({
+    where: { userId: user.id },
+    orderBy: [{ type: 'asc' }, { name: 'asc' }],
+    include: { _count: { select: { transactions: true } } },
+  })
 }

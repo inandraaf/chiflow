@@ -1,234 +1,154 @@
 'use server'
 
 import { Prisma } from '@prisma/client'
+import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { requireUser } from '@/lib/session'
 import { z } from 'zod'
+import { dateInput, firstError, money } from '@/lib/validation'
+import type { ActionResult } from './account'
 
-const billPaymentSchema = z.object({
+const paymentSchema = z.object({
   recurringBillId: z.string().min(1, 'Tagihan wajib dipilih'),
-  amount: z.number().positive('Jumlah harus lebih dari 0'),
-  paidAt: z.string().datetime(),
-  idempotencyKey: z.string().min(1, 'Idempotency key wajib diisi'),
-  userId: z.string().min(1, 'User ID wajib diisi'),
+  accountId: z.string().min(1, 'Akun sumber dana wajib dipilih'),
+  amount: money,
+  paidAt: dateInput,
 })
 
-export async function createBillPayment(formData: {
+function dueDateFor(day: number, from: Date) {
+  const lastDay = new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate()
+  return new Date(from.getFullYear(), from.getMonth(), Math.min(day, lastDay))
+}
+
+function nextDueFrom(day: number, from: Date) {
+  const candidate = dueDateFor(day, from)
+  const startOfToday = new Date(from)
+  startOfToday.setHours(0, 0, 0, 0)
+  if (candidate > startOfToday) return candidate
+  const nextMonth = new Date(from.getFullYear(), from.getMonth() + 1, 1)
+  return dueDateFor(day, nextMonth)
+}
+
+function revalidatePayments() {
+  revalidatePath('/dashboard/bill-payments')
+  revalidatePath('/dashboard/recurring-bills')
+  revalidatePath('/dashboard/transactions')
+  revalidatePath('/dashboard/accounts')
+  revalidatePath('/dashboard')
+}
+
+export async function payRecurringBill(input: {
   recurringBillId: string
+  accountId: string
   amount: number
   paidAt: string
-  idempotencyKey: string
-  userId: string
-}) {
-  const validated = billPaymentSchema.safeParse(formData)
+}): Promise<ActionResult> {
+  const user = await requireUser()
+  const parsed = paymentSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
 
-  if (!validated.success) {
-    return { error: validated.error.errors[0].message }
-  }
+  const { recurringBillId, accountId, amount, paidAt } = parsed.data
 
-  const {
-    recurringBillId,
-    amount,
-    paidAt,
-    idempotencyKey,
-    userId,
-  } = validated.data
-
-  // Cek idempotency key duplikat
-  const existing = await prisma.billPayment.findUnique({
-    where: { idempotencyKey },
-  })
-
-  if (existing) {
-    return { success: true, billPayment: existing, message: 'Pembayaran sudah ada' }
-  }
-
-  // Cek recurring bill milik user
   const bill = await prisma.recurringBill.findFirst({
-    where: { id: recurringBillId, userId },
+    where: { id: recurringBillId, userId: user.id },
   })
+  if (!bill) return { ok: false, error: 'Tagihan tidak ditemukan' }
 
-  if (!bill) {
-    return { error: 'Tagihan tidak ditemukan' }
-  }
-
-  // Cek apakah account memiliki saldo cukup (jika ada account default)
-  // Untuk sekarang, buat transaksi expense tanpa account spesifik dulu
-  // atau gunakan account pertama user
   const account = await prisma.account.findFirst({
-    where: { userId },
+    where: { id: accountId, userId: user.id },
   })
-
-  if (!account) {
-    return { error: 'Akun tidak ditemukan. Buat akun terlebih dahulu.' }
+  if (!account) return { ok: false, error: 'Akun tidak ditemukan' }
+  if (Number(account.balance) < amount) {
+    return { ok: false, error: 'Saldo akun tidak mencukupi' }
   }
 
-  // Cek saldo cukup
-  if (account.balance.lessThan(amount)) {
-    return { error: 'Saldo tidak mencukupi' }
-  }
+  const key = `pay_${user.id}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
 
-  // Hitung nextDueAt untuk recurring bill berikutnya
-  const now = new Date(paidAt)
-  const nextDue = new Date(now)
-  nextDue.setDate(bill.dayOfMonth)
-  if (nextDue <= now) {
-    nextDue.setMonth(nextDue.getMonth() + 1)
-  }
-
-  const result = await prisma.$transaction(async (tx) => {
-    // Buat transaksi expense
+  await prisma.$transaction(async (tx) => {
     const transaction = await tx.transaction.create({
       data: {
-        userId,
-        accountId: account.id,
+        userId: user.id,
+        accountId,
         categoryId: bill.categoryId,
         amount: new Prisma.Decimal(amount),
         type: 'EXPENSE',
         description: `Pembayaran ${bill.name}`,
-        transactionDate: new Date(paidAt),
-        idempotencyKey,
+        transactionDate: paidAt,
+        idempotencyKey: key,
       },
     })
 
-    // Buat bill payment
-    const billPayment = await tx.billPayment.create({
+    await tx.billPayment.create({
       data: {
         recurringBillId,
         transactionId: transaction.id,
         amount: new Prisma.Decimal(amount),
-        paidAt: new Date(paidAt),
-        idempotencyKey,
-      },
-      include: {
-        recurringBill: true,
-        transaction: true,
+        paidAt,
+        idempotencyKey: key,
       },
     })
 
-    // Update saldo account
     await tx.account.update({
-      where: { id: account.id },
-      data: {
-        balance: account.balance.minus(new Prisma.Decimal(amount)),
-      },
+      where: { id: accountId },
+      data: { balance: { decrement: new Prisma.Decimal(amount) } },
     })
 
-    // Update recurring bill lastPaidAt dan nextDueAt
     await tx.recurringBill.update({
       where: { id: recurringBillId },
       data: {
-        lastPaidAt: new Date(paidAt),
-        nextDueAt: nextDue,
+        lastPaidAt: paidAt,
+        nextDueAt: nextDueFrom(bill.dayOfMonth, paidAt),
       },
     })
-
-    return { transaction, billPayment }
   })
 
-  return { success: true, billPayment: result.billPayment }
+  revalidatePayments()
+  return { ok: true }
 }
 
-export async function getBillPayments(userId: string, recurringBillId?: string) {
-  const payments = await prisma.billPayment.findMany({
-    where: {
-      recurringBill: { userId },
-      ...(recurringBillId ? { recurringBillId } : {}),
-    },
-    include: {
-      recurringBill: {
-        include: {
-          category: true,
-        },
+export async function cancelBillPayment(id: string): Promise<ActionResult> {
+  const user = await requireUser()
+
+  const payment = await prisma.billPayment.findFirst({
+    where: { id, recurringBill: { userId: user.id } },
+    include: { transaction: true, recurringBill: true },
+  })
+  if (!payment) return { ok: false, error: 'Pembayaran tidak ditemukan' }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.account.update({
+      where: { id: payment.transaction.accountId },
+      data: { balance: { increment: payment.transaction.amount } },
+    })
+    await tx.transaction.delete({ where: { id: payment.transactionId } })
+    await tx.billPayment.delete({ where: { id } })
+
+    const remaining = await tx.billPayment.findFirst({
+      where: { recurringBillId: payment.recurringBillId },
+      orderBy: { paidAt: 'desc' },
+    })
+
+    await tx.recurringBill.update({
+      where: { id: payment.recurringBillId },
+      data: {
+        lastPaidAt: remaining?.paidAt ?? null,
+        nextDueAt: nextDueFrom(payment.recurringBill.dayOfMonth, new Date()),
       },
-      transaction: true,
+    })
+  })
+
+  revalidatePayments()
+  return { ok: true }
+}
+
+export async function getBillPayments() {
+  const user = await requireUser()
+  return prisma.billPayment.findMany({
+    where: { recurringBill: { userId: user.id } },
+    include: {
+      recurringBill: { include: { category: true } },
+      transaction: { include: { account: true } },
     },
     orderBy: { paidAt: 'desc' },
   })
-
-  return { success: true, billPayments: payments }
-}
-
-export async function getBillPaymentById(id: string, userId: string) {
-  const payment = await prisma.billPayment.findFirst({
-    where: {
-      id,
-      recurringBill: { userId },
-    },
-    include: {
-      recurringBill: {
-        include: {
-          category: true,
-        },
-      },
-      transaction: true,
-    },
-  })
-
-  if (!payment) {
-    return { error: 'Pembayaran tidak ditemukan' }
-  }
-
-  return { success: true, billPayment: payment }
-}
-
-export async function deleteBillPayment(id: string, userId: string) {
-  const payment = await prisma.billPayment.findFirst({
-    where: {
-      id,
-      recurringBill: { userId },
-    },
-    include: {
-      transaction: {
-        include: {
-          account: true,
-        },
-      },
-      recurringBill: true,
-    },
-  })
-
-  if (!payment) {
-    return { error: 'Pembayaran tidak ditemukan' }
-  }
-
-  const result = await prisma.$transaction(async (tx) => {
-    // Kembalikan saldo ke account
-    await tx.account.update({
-      where: { id: payment.transaction.accountId },
-      data: {
-        balance: payment.transaction.account.balance.plus(payment.transaction.amount),
-      },
-    })
-
-    // Hapus transaksi
-    await tx.transaction.delete({
-      where: { id: payment.transactionId },
-    })
-
-    // Hapus bill payment
-    await tx.billPayment.delete({
-      where: { id },
-    })
-
-    // Update recurring bill - reset lastPaidAt dan hitung ulang nextDueAt
-    const bill = payment.recurringBill
-    const now = new Date()
-    const nextDue = new Date(now)
-    nextDue.setDate(bill.dayOfMonth)
-    if (nextDue <= now) {
-      nextDue.setMonth(nextDue.getMonth() + 1)
-    }
-
-    await tx.recurringBill.update({
-      where: { id: bill.id },
-      data: {
-        lastPaidAt: null,
-        nextDueAt: nextDue,
-      },
-    })
-
-    return true
-  })
-
-  return { success: true }
 }

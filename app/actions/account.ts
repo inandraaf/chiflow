@@ -1,131 +1,115 @@
 'use server'
 
 import { Prisma } from '@prisma/client'
+import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { requireUser } from '@/lib/session'
 import { z } from 'zod'
+import { firstError, nonNegativeMoney } from '@/lib/validation'
+
+export type ActionResult<T = undefined> =
+  | ({ ok: true } & (T extends undefined ? {} : { data: T }))
+  | { ok: false; error: string }
 
 const accountSchema = z.object({
-  name: z.string().min(1, 'Nama akun wajib diisi'),
-  type: z.enum(['BANK', 'EWALLET', 'CASH']),
-  balance: z.number().nonnegative('Saldo tidak boleh negatif'),
+  name: z.string().trim().min(1, 'Nama akun wajib diisi').max(60),
+  type: z.enum(['BANK', 'EWALLET', 'CASH'], {
+    errorMap: () => ({ message: 'Jenis akun tidak valid' }),
+  }),
+  balance: nonNegativeMoney,
   currency: z.string().default('IDR'),
   isExcludedFromRunway: z.boolean().default(false),
-  userId: z.string().min(1, 'User ID wajib diisi'),
 })
 
-export async function createAccount(formData: {
+export async function createAccount(input: {
   name: string
   type: string
   balance: number
   currency?: string
   isExcludedFromRunway?: boolean
-  userId: string
-}) {
-  const validated = accountSchema.safeParse(formData)
+}): Promise<ActionResult> {
+  const user = await requireUser()
+  const parsed = accountSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
 
-  if (!validated.success) {
-    return { error: validated.error.errors[0].message }
-  }
+  const { name, type, balance, currency, isExcludedFromRunway } = parsed.data
 
-  const { name, type, balance, currency = 'IDR', isExcludedFromRunway = false, userId } = validated.data
-
-  const account = await prisma.account.create({
+  await prisma.account.create({
     data: {
+      userId: user.id,
       name,
       type,
       balance: new Prisma.Decimal(balance),
       currency,
       isExcludedFromRunway,
-      userId,
     },
   })
 
-  return { success: true, account }
-}
-
-export async function getAccounts(userId: string) {
-  const accounts = await prisma.account.findMany({
-    where: { userId },
-    orderBy: { createdAt: 'desc' },
-    include: {
-      _count: {
-        select: { transactions: true },
-      },
-    },
-  })
-
-  return accounts
-}
-
-export async function getAccountById(id: string, userId: string) {
-  const account = await prisma.account.findFirst({
-    where: { id, userId },
-    include: {
-      transactions: {
-        orderBy: { transactionDate: 'desc' },
-        take: 10,
-      },
-    },
-  })
-
-  return account
+  revalidatePath('/dashboard/accounts')
+  revalidatePath('/dashboard')
+  return { ok: true }
 }
 
 export async function updateAccount(
   id: string,
-  userId: string,
-  formData: {
+  input: {
     name?: string
     type?: string
     balance?: number
-    currency?: string
     isExcludedFromRunway?: boolean
   }
-) {
-  const account = await prisma.account.findFirst({
-    where: { id, userId },
-  })
+): Promise<ActionResult> {
+  const user = await requireUser()
 
-  if (!account) {
-    return { error: 'Akun tidak ditemukan' }
-  }
+  const existing = await prisma.account.findFirst({ where: { id, userId: user.id } })
+  if (!existing) return { ok: false, error: 'Akun tidak ditemukan' }
 
-  const updated = await prisma.account.update({
+  const parsed = accountSchema.partial().safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
+
+  const { name, type, balance, isExcludedFromRunway } = parsed.data
+
+  await prisma.account.update({
     where: { id },
     data: {
-      ...(formData.name && { name: formData.name }),
-      ...(formData.type && { type: formData.type }),
-      ...(formData.balance !== undefined && { balance: new Prisma.Decimal(formData.balance) }),
-      ...(formData.currency && { currency: formData.currency }),
-      ...(formData.isExcludedFromRunway !== undefined && { isExcludedFromRunway: formData.isExcludedFromRunway }),
+      ...(name !== undefined && { name }),
+      ...(type !== undefined && { type }),
+      ...(balance !== undefined && { balance: new Prisma.Decimal(balance) }),
+      ...(isExcludedFromRunway !== undefined && { isExcludedFromRunway }),
     },
   })
 
-  return { success: true, account: updated }
+  revalidatePath('/dashboard/accounts')
+  revalidatePath('/dashboard')
+  return { ok: true }
 }
 
-export async function deleteAccount(id: string, userId: string) {
+export async function deleteAccount(id: string): Promise<ActionResult> {
+  const user = await requireUser()
+
   const account = await prisma.account.findFirst({
-    where: { id, userId },
-    include: {
-      _count: {
-        select: { transactions: true },
-      },
-    },
+    where: { id, userId: user.id },
+    include: { _count: { select: { transactions: true } } },
   })
-
-  if (!account) {
-    return { error: 'Akun tidak ditemukan' }
-  }
-
-  // Blokir hapus jika masih memiliki transaksi
+  if (!account) return { ok: false, error: 'Akun tidak ditemukan' }
   if (account._count.transactions > 0) {
-    return { error: 'Tidak dapat menghapus akun yang masih memiliki transaksi' }
+    return {
+      ok: false,
+      error: 'Akun masih memiliki transaksi. Hapus transaksinya terlebih dahulu.',
+    }
   }
 
-  await prisma.account.delete({
-    where: { id },
-  })
+  await prisma.account.delete({ where: { id } })
+  revalidatePath('/dashboard/accounts')
+  revalidatePath('/dashboard')
+  return { ok: true }
+}
 
-  return { success: true }
+export async function getAccounts() {
+  const user = await requireUser()
+  return prisma.account.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: 'asc' },
+    include: { _count: { select: { transactions: true } } },
+  })
 }

@@ -1,251 +1,135 @@
 'use server'
 
 import { Prisma } from '@prisma/client'
+import { revalidatePath } from 'next/cache'
 import { prisma } from '@/lib/prisma'
+import { requireUser } from '@/lib/session'
 import { z } from 'zod'
+import { dateInput, firstError, money } from '@/lib/validation'
+import type { ActionResult } from './account'
 
 const transactionSchema = z.object({
   accountId: z.string().min(1, 'Akun wajib dipilih'),
-  categoryId: z.string().optional(),
-  amount: z.number().positive('Jumlah harus lebih dari 0'),
-  type: z.enum(['INCOME', 'EXPENSE']),
-  description: z.string().optional(),
-  transactionDate: z.string().datetime(),
-  idempotencyKey: z.string().min(1, 'Idempotency key wajib diisi'),
-  userId: z.string().min(1, 'User ID wajib diisi'),
+  categoryId: z.string().optional().nullable(),
+  amount: money,
+  type: z.enum(['INCOME', 'EXPENSE'], {
+    errorMap: () => ({ message: 'Jenis transaksi tidak valid' }),
+  }),
+  description: z.string().trim().max(160).optional().nullable(),
+  transactionDate: dateInput,
 })
 
-export async function createTransaction(formData: {
+function revalidateMoney() {
+  revalidatePath('/dashboard')
+  revalidatePath('/dashboard/transactions')
+  revalidatePath('/dashboard/accounts')
+  revalidatePath('/dashboard/runway')
+}
+
+export async function createTransaction(input: {
   accountId: string
-  categoryId?: string
+  categoryId?: string | null
   amount: number
   type: string
-  description?: string
+  description?: string | null
   transactionDate: string
-  idempotencyKey: string
-  userId: string
-}) {
-  const validated = transactionSchema.safeParse(formData)
+}): Promise<ActionResult> {
+  const user = await requireUser()
+  const parsed = transactionSchema.safeParse(input)
+  if (!parsed.success) return { ok: false, error: firstError(parsed.error) }
 
-  if (!validated.success) {
-    return { error: validated.error.errors[0].message }
-  }
+  const { accountId, categoryId, amount, type, description, transactionDate } =
+    parsed.data
 
-  const {
-    accountId,
-    categoryId,
-    amount,
-    type,
-    description,
-    transactionDate,
-    idempotencyKey,
-    userId,
-  } = validated.data
-
-  // Cek idempotency key duplikat
-  const existing = await prisma.transaction.findUnique({
-    where: { idempotencyKey },
-  })
-
-  if (existing) {
-    return { success: true, transaction: existing, message: 'Transaksi sudah ada' }
-  }
-
-  // Cek apakah account milik user
   const account = await prisma.account.findFirst({
-    where: { id: accountId, userId },
+    where: { id: accountId, userId: user.id },
   })
+  if (!account) return { ok: false, error: 'Akun tidak ditemukan' }
 
-  if (!account) {
-    return { error: 'Akun tidak ditemukan' }
+  if (type === 'EXPENSE' && Number(account.balance) < amount) {
+    return { ok: false, error: 'Saldo akun tidak mencukupi' }
   }
 
-  // Untuk EXPENSE, cek saldo cukup
-  if (type === 'EXPENSE') {
-    const balance = Number(account.balance)
-    if (balance < amount) {
-      return { error: 'Saldo tidak cukup' }
-    }
-  }
-
-  // Buat transaksi dalam transaksi database (atomic)
-  const result = await prisma.$transaction(async (tx) => {
-    const transaction = await tx.transaction.create({
-      data: {
-        userId,
-        accountId,
-        categoryId,
-        amount: new Prisma.Decimal(amount),
-        type,
-        description,
-        transactionDate: new Date(transactionDate),
-        idempotencyKey,
-      },
+  if (categoryId) {
+    const category = await prisma.category.findFirst({
+      where: { id: categoryId, userId: user.id },
     })
-
-    // Update saldo account
-    const newBalance =
-      type === 'INCOME'
-        ? Number(account.balance) + amount
-        : Number(account.balance) - amount
-
-    await tx.account.update({
-      where: { id: accountId },
-      data: { balance: new Prisma.Decimal(newBalance) },
-    })
-
-    return transaction
-  })
-
-  return { success: true, transaction: result }
-}
-
-export async function getTransactions(userId: string, options?: {
-  accountId?: string
-  categoryId?: string
-  type?: string
-  startDate?: string
-  endDate?: string
-  limit?: number
-  offset?: number
-}) {
-  const where: any = { userId }
-
-  if (options?.accountId) where.accountId = options.accountId
-  if (options?.categoryId) where.categoryId = options.categoryId
-  if (options?.type) where.type = options.type
-  if (options?.startDate || options?.endDate) {
-    where.transactionDate = {}
-    if (options.startDate) where.transactionDate.gte = new Date(options.startDate)
-    if (options.endDate) where.transactionDate.lte = new Date(options.endDate)
-  }
-
-  const transactions = await prisma.transaction.findMany({
-    where,
-    include: {
-      account: true,
-      category: true,
-    },
-    orderBy: { transactionDate: 'desc' },
-    take: options?.limit,
-    skip: options?.offset,
-  })
-
-  return transactions
-}
-
-export async function getTransactionById(id: string, userId: string) {
-  const transaction = await prisma.transaction.findFirst({
-    where: { id, userId },
-    include: {
-      account: true,
-      category: true,
-    },
-  })
-
-  return transaction
-}
-
-export async function updateTransaction(
-  id: string,
-  userId: string,
-  formData: {
-    accountId?: string
-    categoryId?: string
-    amount?: number
-    type?: string
-    description?: string
-    transactionDate?: string
-  }
-) {
-  const transaction = await prisma.transaction.findFirst({
-    where: { id, userId },
-    include: { account: true },
-  })
-
-  if (!transaction) {
-    return { error: 'Transaksi tidak ditemukan' }
-  }
-
-  const result = await prisma.$transaction(async (tx) => {
-    // Kembalikan saldo lama
-    const oldBalance = Number(transaction.account.balance)
-    const oldAmount = Number(transaction.amount)
-    const oldType = transaction.type
-
-    let balanceAfterRevert = oldBalance
-    if (oldType === 'INCOME') {
-      balanceAfterRevert = oldBalance - oldAmount
-    } else {
-      balanceAfterRevert = oldBalance + oldAmount
-    }
-
-    // Update transaksi
-    const updated = await tx.transaction.update({
-      where: { id },
-      data: {
-        ...(formData.accountId && { accountId: formData.accountId }),
-        ...(formData.categoryId !== undefined && { categoryId: formData.categoryId }),
-        ...(formData.amount !== undefined && { amount: new Prisma.Decimal(formData.amount) }),
-        ...(formData.type && { type: formData.type }),
-        ...(formData.description !== undefined && { description: formData.description }),
-        ...(formData.transactionDate && { transactionDate: new Date(formData.transactionDate) }),
-      },
-    })
-
-    // Update saldo baru
-    const newAmount = Number(formData.amount ?? oldAmount)
-    const newType = formData.type ?? oldType
-    let finalBalance = balanceAfterRevert
-    if (newType === 'INCOME') {
-      finalBalance = balanceAfterRevert + newAmount
-    } else {
-      finalBalance = balanceAfterRevert - newAmount
-    }
-
-    await tx.account.update({
-      where: { id: transaction.accountId },
-      data: { balance: new Prisma.Decimal(finalBalance) },
-    })
-
-    return updated
-  })
-
-  return { success: true, transaction: result }
-}
-
-export async function deleteTransaction(id: string, userId: string) {
-  const transaction = await prisma.transaction.findFirst({
-    where: { id, userId },
-    include: { account: true },
-  })
-
-  if (!transaction) {
-    return { error: 'Transaksi tidak ditemukan' }
+    if (!category) return { ok: false, error: 'Kategori tidak ditemukan' }
   }
 
   await prisma.$transaction(async (tx) => {
-    // Kembalikan saldo
-    const oldBalance = Number(transaction.account.balance)
-    const oldAmount = Number(transaction.amount)
-    const oldType = transaction.type
-
-    let finalBalance = oldBalance
-    if (oldType === 'INCOME') {
-      finalBalance = oldBalance - oldAmount
-    } else {
-      finalBalance = oldBalance + oldAmount
-    }
-
-    await tx.account.update({
-      where: { id: transaction.accountId },
-      data: { balance: new Prisma.Decimal(finalBalance) },
+    await tx.transaction.create({
+      data: {
+        userId: user.id,
+        accountId,
+        categoryId: categoryId || null,
+        amount: new Prisma.Decimal(amount),
+        type,
+        description: description || null,
+        transactionDate,
+        idempotencyKey: `tx_${user.id}_${Date.now()}_${Math.random()
+          .toString(36)
+          .slice(2, 10)}`,
+      },
     })
 
-    await tx.transaction.delete({
-      where: { id },
+    const delta = type === 'INCOME' ? amount : -amount
+    await tx.account.update({
+      where: { id: accountId },
+      data: { balance: { increment: new Prisma.Decimal(delta) } },
     })
   })
 
-  return { success: true }
+  revalidateMoney()
+  return { ok: true }
+}
+
+export async function deleteTransaction(id: string): Promise<ActionResult> {
+  const user = await requireUser()
+
+  const transaction = await prisma.transaction.findFirst({
+    where: { id, userId: user.id },
+    include: { billPayment: true },
+  })
+  if (!transaction) return { ok: false, error: 'Transaksi tidak ditemukan' }
+  if (transaction.billPayment) {
+    return {
+      ok: false,
+      error: 'Transaksi ini terhubung ke pembayaran tagihan. Batalkan dari menu Pembayaran.',
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const revert =
+      transaction.type === 'INCOME'
+        ? -Number(transaction.amount)
+        : Number(transaction.amount)
+
+    await tx.account.update({
+      where: { id: transaction.accountId },
+      data: { balance: { increment: new Prisma.Decimal(revert) } },
+    })
+    await tx.transaction.delete({ where: { id } })
+  })
+
+  revalidateMoney()
+  return { ok: true }
+}
+
+export async function getTransactions(options?: {
+  accountId?: string
+  type?: string
+  limit?: number
+}) {
+  const user = await requireUser()
+  return prisma.transaction.findMany({
+    where: {
+      userId: user.id,
+      ...(options?.accountId ? { accountId: options.accountId } : {}),
+      ...(options?.type ? { type: options.type } : {}),
+    },
+    include: { account: true, category: true },
+    orderBy: [{ transactionDate: 'desc' }, { createdAt: 'desc' }],
+    take: options?.limit ?? 100,
+  })
 }

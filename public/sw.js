@@ -1,12 +1,11 @@
-const CACHE_NAME = 'chiflow-v1'
+const CACHE_NAME = 'chiflow-v4'
 const ASSETS = [
   '/',
   '/auth/login',
   '/dashboard',
   '/dashboard/recurring-bills',
   '/dashboard/bill-payments',
-  '/images/logo-chiflow.png',
-  '/images/logo-chiflow-2.png',
+  '/images/logo-chiflow-default.png',
 ]
 
 self.addEventListener('install', (event) => {

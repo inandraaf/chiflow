@@ -23,7 +23,7 @@ export default withAuth(
     callbacks: {
       authorized: ({ token, req }) => {
         const isAuthPage = req.nextUrl.pathname.startsWith('/auth')
-        const isPublic = req.nextUrl.pathname === '/' || req.nextUrl.pathname.startsWith('/api')
+        const isPublic = req.nextUrl.pathname === '/' || req.nextUrl.pathname.startsWith('/api') || req.nextUrl.pathname.startsWith('/images')
 
         // Halaman auth dan public tidak perlu token
         if (isAuthPage || isPublic) {

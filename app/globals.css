@@ -1,0 +1,168 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   Chiflow design tokens
+   A calm, data-first finance surface: neutral canvas, hairline rules,
+   one brand blue, and semantic money colors used sparingly.
+   ------------------------------------------------------------------ */
+@theme {
+  --font-sans: "Inter", "Inter var", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas,
+    monospace;
+
+  /* Surfaces */
+  --color-canvas: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f2f5;
+  --color-surface-3: #e7eaef;
+
+  /* Lines */
+  --color-line: #e4e8ee;
+  --color-line-strong: #ccd3dd;
+
+  /* Text */
+  --color-ink: #101828;
+  --color-ink-2: #4a5567;
+  --color-ink-3: #7b8698;
+
+  /* Brand */
+  --color-brand: #1f4fd8;
+  --color-brand-hover: #1a44bd;
+  --color-brand-ink: #ffffff;
+  --color-brand-soft: #eaf0ff;
+  --color-brand-line: #c9d8ff;
+
+  /* Semantic */
+  --color-positive: #0f7a52;
+  --color-positive-soft: #e6f6ee;
+  --color-positive-line: #b9e6d1;
+  --color-negative: #b42318;
+  --color-negative-soft: #fdeceb;
+  --color-negative-line: #f6c9c5;
+  --color-warning: #a15c07;
+  --color-warning-soft: #fdf3e2;
+  --color-warning-line: #f2ddb4;
+
+  /* Sidebar (dark rail) */
+  --color-rail: #101828;
+  --color-rail-2: #1a2436;
+  --color-rail-line: #26324a;
+  --color-rail-ink: #e8ecf3;
+  --color-rail-ink-2: #93a0b5;
+
+  /* Radii */
+  --radius-control: 9px;
+  --radius-card: 14px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.04),
+    0 1px 3px 0 rgb(16 24 40 / 0.06);
+  --shadow-pop: 0 12px 32px -8px rgb(16 24 40 / 0.18),
+    0 4px 12px -4px rgb(16 24 40 / 0.1);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background-color: var(--color-brand-soft);
+    color: var(--color-brand);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  /* Money and metrics should never jitter between rows. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--color-line-strong);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-ink-3);
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer utilities {
+  .hairline {
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+
+  .grid-lines {
+    background-image: linear-gradient(
+        to right,
+        var(--color-line) 1px,
+        transparent 1px
+      ),
+      linear-gradient(to bottom, var(--color-line) 1px, transparent 1px);
+    background-size: 28px 28px;
+  }
+
+  @keyframes cf-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fade-up {
+    animation: cf-fade-up 0.18s ease-out both;
+  }
+
+  @keyframes cf-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .animate-spin-slow {
+    animation: cf-spin 0.7s linear infinite;
+  }
+}

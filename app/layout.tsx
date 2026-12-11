@@ -1,4 +1,5 @@
-import { Navbar } from '@/components/Navbar'
+import './globals.css'
+import { Providers } from '@/components/Providers'
 
 export const metadata = {
   title: 'Chiflow',
@@ -19,27 +20,13 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="Chiflow" />
-        <link rel="icon" href="/images/logo-chiflow.png" />
-        <link rel="apple-touch-icon" href="/images/logo-chiflow.png" />
+        <link rel="icon" type="image/png" href="/images/logo-chiflow-default.png" />
+        <link rel="apple-touch-icon" href="/images/logo-chiflow-default.png" />
       </head>
       <body>
-        <Navbar />
-        {children}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.register('/sw.js')
-                  .then((registration) => {
-                    console.log('Service Worker registered:', registration.scope)
-                  })
-                  .catch((error) => {
-                    console.log('Service Worker registration failed:', error)
-                  })
-              }
-            `,
-          }}
-        />
+        <Providers>
+          {children}
+        </Providers>
       </body>
     </html>
   )

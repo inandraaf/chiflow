@@ -3,5 +3,5 @@ import authMiddleware from '@/middleware/auth'
 export default authMiddleware
 
 export const config = {
-  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|manifest.json|manifest.webmanifest|images|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',], 
 }
