@@ -28,8 +28,7 @@ export default function RootLayout({
             __html: `
               (function() {
                 const stored = localStorage.getItem('chiflow-theme');
-                // Default ke light mode kecuali user secara eksplisit pilih dark
-                if (stored === 'dark') {
+                if (stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
                   document.documentElement.classList.add('dark');
                 } else {
                   document.documentElement.classList.remove('dark');

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Alert, Spinner } from '@/components/ui/feedback'
+import { LoadingOverlay } from '@/components/ui/loading'
 
 function LoginForm() {
   const [error, setError] = useState('')
@@ -19,13 +20,22 @@ function LoginForm() {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const formData = new FormData(e.currentTarget)
+    const email = formData.get('email') as string
+    const password = formData.get('password') as string
     setError('')
     setLoading(true)
 
+    // Validasi sisi klien sebelum memanggil signIn
+    if (!email || !password) {
+      setError('Email dan password wajib diisi')
+      setLoading(false)
+      return
+    }
+
     try {
       const res = await signIn('credentials', {
-        email: formData.get('email') as string,
-        password: formData.get('password') as string,
+        email,
+        password,
         redirect: false,
       })
 
@@ -111,7 +121,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<LoadingOverlay label="Memuat halaman masuk…" />}>
       <LoginForm />
     </Suspense>
   )

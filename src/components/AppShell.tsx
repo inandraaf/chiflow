@@ -177,7 +177,9 @@ function UserCard() {
           <ThemeToggle className="mb-2" />
           <button
             type="button"
-            onClick={() => signOut({ callbackUrl: '/auth/login' })}
+            onClick={() =>
+              signOut({ callbackUrl: `${window.location.origin}/auth/login` })
+            }
             className="flex w-full items-center gap-2 rounded-[7px] px-2.5 py-2 text-[13px] font-medium text-rail-ink-2 transition-colors hover:bg-rail hover:text-rail-ink"
           >
             <LogOut className="size-4" />

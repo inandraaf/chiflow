@@ -13,7 +13,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           aria-label="Chiflow"
           className="relative flex w-fit items-center rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-brand-line/60"
         >
-          <Logo variant="horizontal" height={28} />
+          <Logo variant="horizontal" height={28} theme="dark" />
         </Link>
 
         <div className="relative max-w-md">
