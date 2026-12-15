@@ -118,6 +118,45 @@
     border: 2px solid transparent;
     background-clip: content-box;
   }
+
+  /* Dark mode theme overrides */
+  .dark {
+    --color-canvas: #0b0f19;
+    --color-surface: #101828;
+    --color-surface-2: #1a2436;
+    --color-surface-3: #26324a;
+
+    --color-line: #26324a;
+    --color-line-strong: #3a475c;
+
+    --color-ink: #e8ecf3;
+    --color-ink-2: #93a0b5;
+    --color-ink-3: #5b677c;
+
+    --color-brand: #60a5fa;
+    --color-brand-hover: #3b82f6;
+    --color-brand-ink: #000000;
+    --color-brand-soft: #1e3a8a;
+    --color-brand-line: #60a5fa;
+
+    --color-positive: #34d399;
+    --color-positive-soft: #064e3b;
+    --color-positive-line: #34d399;
+
+    --color-negative: #f87171;
+    --color-negative-soft: #7f1d1d;
+    --color-negative-line: #f87171;
+
+    --color-warning: #fbbf24;
+    --color-warning-soft: #713f12;
+    --color-warning-line: #fbbf24;
+
+    --color-rail: #0b0f19;
+    --color-rail-2: #101828;
+    --color-rail-line: #1a2436;
+    --color-rail-ink: #e8ecf3;
+    --color-rail-ink-2: #93a0b5;
+  }
   ::-webkit-scrollbar-thumb:hover {
     background-color: var(--color-ink-3);
   }

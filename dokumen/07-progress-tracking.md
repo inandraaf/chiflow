@@ -12,6 +12,11 @@
 | 2026-12-09 | Prisma generate | Berhasil generate Prisma Client v5.22.0 |
 | 2026-12-09 | TypeScript check | `tsc --noEmit` lolos (setelah hapus `prisma.config.ts`) |
 | 2026-12-09 | Dev server | Berjalan di `http://localhost:3000` |
+| 2026-12-15 | PWA service worker | Register `sw.js` di `app/layout.tsx`, cache assets, offline fallback |
+| 2026-12-15 | Logo & header | Logo horizontal di mobile drawer, dark bg untuk logo putih di mobile topbar |
+| 2026-12-15 | Theme persistence | localStorage untuk menyimpan preferensi tema (light/dark/system) |
+| 2026-12-15 | Logo light/dark | Mapping light/dark diperbaiki, logo otomatis ganti sesuai tema |
+| 2026-12-15 | Dark mode contrast | Warna token dan icon badge card dashboard diperbaiki untuk dark mode |
 
 ## Checklist Pengerjaan
 
@@ -41,7 +46,7 @@
 - [x] Event handlers (ready, messageCreate)
 - [x] npm script `bot` untuk menjalankan bot
 
-### Phase 5: Environment Config — SEDANG BERJALAN
+### Phase 5: Environment Config — SELESAI
 - [x] `.env.example` lengkap
 - [x] Konfigurasi development
 

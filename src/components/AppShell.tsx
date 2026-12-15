@@ -21,6 +21,7 @@ import {
 import { cn } from '@/lib/utils'
 import { initials } from '@/lib/format'
 import { Logo } from '@/components/Logo'
+import { ThemeToggle } from '@/components/ThemeToggle'
 
 const NAV = [
   {
@@ -52,6 +53,7 @@ function isActive(pathname: string, href: string) {
 }
 
 function Brand({ compact = false }: { compact?: boolean }) {
+  // Sidebar selalu gelap (bg-rail), jadi logo selalu putih (theme="dark")
   return (
     <Link
       href="/dashboard"
@@ -59,9 +61,9 @@ function Brand({ compact = false }: { compact?: boolean }) {
       className="flex items-center rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-brand-line/60"
     >
       {compact ? (
-        <Logo variant="default" height={30} />
+        <Logo variant="default" height={30} theme="dark" />
       ) : (
-        <Logo variant="horizontal" height={26} />
+        <Logo variant="horizontal" height={26} theme="dark" />
       )}
     </Link>
   )
@@ -172,6 +174,7 @@ function UserCard() {
 
       {open && (
         <div className="absolute bottom-[calc(100%-4px)] left-3 right-3 z-20 overflow-hidden rounded-[10px] border border-rail-line bg-rail-2 p-1 shadow-[var(--shadow-pop)] animate-fade-up">
+          <ThemeToggle className="mb-2" />
           <button
             type="button"
             onClick={() => signOut({ callbackUrl: '/auth/login' })}
@@ -219,7 +222,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label="Chiflow — Dashboard"
                 className="flex items-center rounded-[8px] outline-none focus-visible:ring-2 focus-visible:ring-brand-line/60"
               >
-                <Logo variant="horizontal" height={52} />
+                <Logo variant="horizontal" height={30} theme="dark" />
               </Link>
               <button
                 type="button"

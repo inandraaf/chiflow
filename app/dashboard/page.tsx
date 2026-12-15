@@ -45,10 +45,14 @@ function Metric({
         <span
           className={cn(
             'grid size-8 shrink-0 place-items-center rounded-[9px] border',
-            tone === 'neutral' && 'border-line bg-surface-2 text-ink-2',
-            tone === 'brand' && 'border-brand-line bg-brand-soft text-brand',
-            tone === 'positive' && 'border-positive-line bg-positive-soft text-positive',
-            tone === 'negative' && 'border-negative-line bg-negative-soft text-negative'
+            tone === 'neutral' &&
+              'border-line bg-surface-2 text-ink-2 dark:border-rail-line dark:bg-rail-2 dark:text-rail-ink',
+            tone === 'brand' &&
+              'border-brand-line bg-brand-soft text-brand dark:border-brand-line dark:bg-brand dark:text-brand-ink',
+            tone === 'positive' &&
+              'border-positive-line bg-positive-soft text-positive dark:border-positive-line dark:bg-positive dark:text-positive-soft',
+            tone === 'negative' &&
+              'border-negative-line bg-negative-soft text-negative dark:border-negative-line dark:bg-negative dark:text-negative-soft'
           )}
         >
           {icon}

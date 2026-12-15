@@ -1,4 +1,7 @@
+'use client'
+
 import { cn } from '@/lib/utils'
+import { useEffect, useState } from 'react'
 
 /**
  * The three source files in `public/images` are 2048x2048 square canvases with
@@ -8,16 +11,25 @@ import { cn } from '@/lib/utils'
  * canvas. The artwork is then scaled up inside a clipping box of the correct
  * aspect ratio, which crops the padding away.
  */
-const SOURCES = {
-  /** Just the "C" mark — the base logo. */
-  default: '/images/logo-chiflow-default.png',
-  /** Mark on the left, "chiflow" wordmark on the right. */
-  horizontal: '/images/logo-chiflow-horizontal.png',
-  /** Mark on top, "chiflow" wordmark stacked underneath. */
-  vertical: '/images/logo-chiflow-vertical.png',
-} as const
+export type LogoVariant = 'default' | 'horizontal' | 'vertical'
 
-export type LogoVariant = keyof typeof SOURCES
+const SOURCES: Record<LogoVariant, { light: string; dark: string }> = {
+  /** Just the "C" mark — the base logo. */
+  default: {
+    light: '/images/logo-chiflow-default.png',
+    dark: '/images/logo-chiflow-default.png',
+  },
+  /** Mark on the left, "chiflow" wordmark on the right. */
+  horizontal: {
+    light: '/images/logo-chiflow-horizontal-black.png',
+    dark: '/images/logo-chiflow-horizontal.png',
+  },
+  /** Mark on top, "chiflow" wordmark stacked underneath. */
+  vertical: {
+    light: '/images/logo-chiflow-vertical-black.png',
+    dark: '/images/logo-chiflow-vertical.png',
+  },
+} as const
 
 /** Artwork bounding box as a fraction of the 2048x2048 canvas. */
 const ARTWORK: Record<LogoVariant, { x: number; y: number; w: number; h: number }> = {
@@ -26,8 +38,28 @@ const ARTWORK: Record<LogoVariant, { x: number; y: number; w: number; h: number 
   vertical: { x: 66 / 256, y: 67 / 256, w: 124 / 256, h: 122 / 256 },
 }
 
+type LogoTheme = 'light' | 'dark' | 'system'
+
+function useSystemTheme() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(
+    () => (typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light')
+  )
+
+  useEffect(() => {
+    const update = () =>
+      setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light')
+    update()
+    const observer = new MutationObserver(update)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+    return () => observer.disconnect()
+  }, [])
+
+  return theme
+}
+
 type LogoProps = {
   variant?: LogoVariant
+  theme?: LogoTheme
   /** Rendered height of the artwork in px. Width follows the artwork ratio. */
   height?: number
   className?: string
@@ -36,6 +68,7 @@ type LogoProps = {
 
 export function Logo({
   variant = 'default',
+  theme = 'system',
   height = 32,
   className,
   alt = 'Chiflow',
@@ -47,6 +80,9 @@ export function Logo({
   const scale = 1 / art.w
   const canvasSize = Math.round(width * scale)
 
+  const resolvedTheme = theme === 'system' ? useSystemTheme() : theme
+  const src = SOURCES[variant][resolvedTheme]
+
   return (
     <span
       role="img"
@@ -56,7 +92,7 @@ export function Logo({
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src={SOURCES[variant]}
+        src={src}
         alt=""
         aria-hidden="true"
         draggable={false}
