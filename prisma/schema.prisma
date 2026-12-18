@@ -164,3 +164,45 @@ model VerificationToken {
   expires    DateTime
   @@unique([identifier, token])
 }
+
+// ============================================================
+// Human-in-the-Loop Ingest Staging (Discord / VeloPulse)
+// ============================================================
+
+enum IngestSource {
+  discord
+  velopulse
+  web
+  auto_scheduler
+}
+
+enum IngestTarget {
+  chiflow_expense
+  chiflow_income
+  chiflow_pay_bill
+}
+
+enum IngestStatus {
+  pending
+  confirmed
+  cancelled
+  expired
+}
+
+model PendingIngest {
+  id               String       @id @default(cuid())
+  idempotencyKey   String       @unique @map("idempotency_key")
+  source           IngestSource
+  target           IngestTarget
+  parsedPayload    Json         @map("parsed_payload")
+  rawInput         String?      @map("raw_input")
+  status           IngestStatus @default(pending)
+  discordChannelId String?      @map("discord_channel_id")
+  discordMessageId String?      @map("discord_message_id")
+  expiresAt        DateTime     @map("expires_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  @@index([status, expiresAt])
+  @@map("pending_ingests")
+}
