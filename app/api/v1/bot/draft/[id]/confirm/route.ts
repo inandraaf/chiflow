@@ -33,11 +33,21 @@ export async function POST(
       where: { idempotencyKey: draft.idempotencyKey },
     })
     const payload = (draft.parsedPayload ?? {}) as Record<string, unknown>
-    const user = await resolveUser(prisma, {
-      user_id: (payload.user_id as string | null) ?? null,
-      user_email: (payload.user_email as string | null) ?? null,
-      discord_user_id: (payload.discord_user_id as string | null) ?? null,
+    const userId = (payload.user_id as string | null) ?? null
+    const userEmail = (payload.user_email as string | null) ?? null
+    const discordUserId = (payload.discord_user_id as string | null) ?? null
+
+    let user = await resolveUser(prisma, {
+      user_id: userId,
+      user_email: userEmail,
+      discord_user_id: discordUserId,
     })
+
+    // Single-user fallback when no user identifier is supplied.
+    if (!user && !userId && !userEmail && !discordUserId) {
+      user = await prisma.user.findFirst({ orderBy: { createdAt: 'asc' } })
+    }
+
     const runway = user ? await computeRunwaySummary(user.id) : null
     return NextResponse.json({
       status: 'confirmed',
@@ -90,11 +100,21 @@ export async function POST(
         throw new LedgerError('Draft sudah diproses', 409)
       }
 
-      const user = await resolveUser(tx, {
+      let user = await resolveUser(tx, {
         user_id: payload.user_id ?? null,
         user_email: payload.user_email ?? null,
         discord_user_id: payload.discord_user_id ?? null,
       })
+
+      // Single-user fallback when no user identifier is supplied.
+      if (
+        !user &&
+        !payload.user_id &&
+        !payload.user_email &&
+        !payload.discord_user_id
+      ) {
+        user = await tx.user.findFirst({ orderBy: { createdAt: 'asc' } })
+      }
       if (!user) throw new LedgerError('User Chiflow tidak ditemukan', 404)
 
       const account = await resolveAccount(tx, user.id, payload.account_id)

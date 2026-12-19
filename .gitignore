@@ -35,3 +35,5 @@ yarn-error.log*
 
 # Prisma
 prisma/migrations/*.sql
+
+test-bot.http
