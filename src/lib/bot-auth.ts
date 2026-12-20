@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'crypto'
 import { NextResponse } from 'next/server'
 
 /**
@@ -21,7 +22,20 @@ export function requireBotAuth(req: Request): NextResponse | null {
   const header = req.headers.get('authorization') ?? ''
   const match = header.match(/^Bearer\s+(.+)$/i)
 
-  if (!match || match[1].trim() !== expected) {
+  if (!match) {
+    return NextResponse.json(
+      { error: 'Unauthorized: token bot tidak valid' },
+      { status: 401 }
+    )
+  }
+
+  const provided = Buffer.from(match[1].trim())
+  const expectedBuf = Buffer.from(expected)
+  const valid =
+    provided.length === expectedBuf.length &&
+    timingSafeEqual(provided, expectedBuf)
+
+  if (!valid) {
     return NextResponse.json(
       { error: 'Unauthorized: token bot tidak valid' },
       { status: 401 }

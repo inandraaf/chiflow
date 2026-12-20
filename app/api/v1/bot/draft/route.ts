@@ -63,13 +63,22 @@ export async function POST(req: Request) {
 
   const expiresAt = new Date(Date.now() + DRAFT_TTL_MS)
 
+  // Confirm reads user identifiers from parsed_payload, so top-level
+  // identifiers must be folded in or they would be silently dropped.
+  const parsedPayload: Record<string, unknown> = { ...data.parsed_payload }
+  for (const key of ['user_id', 'user_email', 'discord_user_id'] as const) {
+    if (parsedPayload[key] == null && data[key] != null) {
+      parsedPayload[key] = data[key]
+    }
+  }
+
   try {
     const draft = await prisma.pendingIngest.create({
       data: {
         idempotencyKey: data.idempotency_key,
         source: data.source,
         target: data.target,
-        parsedPayload: data.parsed_payload as Prisma.InputJsonValue,
+        parsedPayload: parsedPayload as Prisma.InputJsonValue,
         rawInput: data.raw_input ?? null,
         status: 'pending',
         discordChannelId: data.discord_channel_id ?? null,
