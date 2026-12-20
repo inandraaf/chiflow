@@ -27,6 +27,7 @@
 | 2026-12-19 | `.gitignore` | `test-bot.http` di-ignore (berisi API key lokal) |
 | 2026-12-20 | Bot auth hardening | `requireBotAuth` pakai `timingSafeEqual` + cek panjang buffer; 500 bila `BOT_API_KEY` kosong, 401 bila token salah |
 | 2026-12-20 | Draft payload fix | `user_id`/`user_email`/`discord_user_id` di top-level body draft di-fold ke `parsed_payload` agar tidak hilang saat confirm |
+| 2026-12-20 | Fix stale Akun/Transaksi | `public/sw.js` diubah ke network-first untuk navigasi & RSC (`_rsc`), cache-first hanya untuk aset statis; `CACHE_NAME` → `chiflow-v7`; `/dashboard/*` tidak lagi di pre-cache. `sw.js` dikecualikan dari middleware. `revalidatePath` ditambahkan di confirm route |
 | 2026-12-20 | Hapus bot Discord internal | `src/bot/` (8 file) dihapus; dependency `discord.js`, `@discordjs/rest`, `dotenv` dihapus; script `npm run bot` dihapus; `DISCORD_TOKEN`/`DISCORD_CLIENT_ID` dihapus dari `.env.example`; `dokumen/04-discord-bot-hermes.md` → `04-bot-api-hermes.md`. Hermes kini agent eksternal via REST API |
 
 ## Checklist Pengerjaan

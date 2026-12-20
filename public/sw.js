@@ -1,20 +1,30 @@
-const CACHE_NAME = 'chiflow-v6'
-const ASSETS = [
-  '/',
-  '/auth/login',
-  '/dashboard',
-  '/dashboard/recurring-bills',
-  '/dashboard/bill-payments',
-]
+const CACHE_NAME = 'chiflow-v7'
+
+// Only static, non-data assets are pre-cached. Dashboard pages are NOT
+// pre-cached because they render live data from the database.
+const ASSETS = ['/auth/login']
 
 // Logo images are NOT pre-cached — they change based on theme (light/dark)
 // and must always be fetched fresh from the network.
 const LOGO_PATTERN = /\/images\/logo-chiflow-/
 
+// Static build assets can safely be served cache-first.
+const STATIC_PATTERN = /\/_next\/static\/|\/images\/|\/icons\/|\.(?:css|js|woff2?|png|jpg|jpeg|svg|ico|webp)$/
+
+// Navigation and RSC payload requests must always be network-first so that
+// freshly confirmed transactions appear immediately on every page.
+function isDataRequest(request) {
+  if (request.mode === 'navigate') return true
+  const url = new URL(request.url)
+  if (url.searchParams.has('_rsc')) return true
+  return false
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   )
+  self.skipWaiting()
 })
 
 self.addEventListener('fetch', (event) => {
@@ -43,25 +53,46 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Other assets: cache-first with network fallback
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse
-
-      return fetch(event.request).then((networkResponse) => {
-        if (!networkResponse || networkResponse.status !== 200) {
-          return networkResponse
+  // Pages and RSC payloads: network-first, cache only as offline fallback.
+  if (isDataRequest(event.request)) {
+    event.respondWith(
+      fetch(event.request).then((response) => {
+        if (response && response.status === 200) {
+          const responseClone = response.clone()
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone)
+          })
         }
-        const responseClone = networkResponse.clone()
-        caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, responseClone)
-        })
-        return networkResponse
+        return response
       }).catch(() => {
-        return caches.match('/')
+        return caches.match(event.request).then((cached) => cached || caches.match('/auth/login'))
       })
-    })
-  )
+    )
+    return
+  }
+
+  // Static assets: cache-first with network fallback.
+  if (STATIC_PATTERN.test(event.request.url)) {
+    event.respondWith(
+      caches.match(event.request).then((cachedResponse) => {
+        if (cachedResponse) return cachedResponse
+
+        return fetch(event.request).then((networkResponse) => {
+          if (!networkResponse || networkResponse.status !== 200) {
+            return networkResponse
+          }
+          const responseClone = networkResponse.clone()
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone)
+          })
+          return networkResponse
+        })
+      })
+    )
+    return
+  }
+
+  // Everything else: straight to the network.
 })
 
 self.addEventListener('activate', (event) => {

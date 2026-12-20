@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { revalidatePath } from 'next/cache'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { requireBotAuth } from '@/lib/bot-auth'
@@ -167,6 +168,10 @@ export async function POST(
 
     const runway = await computeRunwaySummary(result.userId)
 
+    revalidatePath('/dashboard')
+    revalidatePath('/dashboard/accounts')
+    revalidatePath('/dashboard/transactions')
+
     return NextResponse.json({
       status: 'confirmed',
       ledger_entry_id: result.transaction.id,
@@ -200,6 +205,10 @@ export async function POST(
         transaction: existingTx,
       })
     }
-    throw error
+    console.error('[confirm] Unhandled error:', error)
+    return NextResponse.json(
+      { error: 'Konfirmasi gagal, coba lagi' },
+      { status: 500 }
+    )
   }
 }
