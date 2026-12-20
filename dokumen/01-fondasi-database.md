@@ -186,6 +186,36 @@ model VerificationToken {
 - `transactionDate` pada Transaction
 - `nextDueAt` pada RecurringBill
 - `idempotencyKey` pada Transaction dan BillPayment (unique)
+- `[status, expiresAt]` pada `pending_ingests` (query draft aktif/kedaluwarsa)
+
+## Tambahan Schema (Phase 7 — Bot API)
+Model `PendingIngest` (`@@map("pending_ingests")`) ditambahkan untuk staging Human-in-the-Loop:
+
+```prisma
+enum IngestSource { discord velopulse web auto_scheduler }
+enum IngestTarget { chiflow_expense chiflow_income chiflow_pay_bill }
+enum IngestStatus { pending confirmed cancelled expired }
+
+model PendingIngest {
+  id               String       @id @default(cuid())
+  idempotencyKey   String       @unique @map("idempotency_key")
+  source           IngestSource
+  target           IngestTarget
+  parsedPayload    Json         @map("parsed_payload")
+  rawInput         String?      @map("raw_input")
+  status           IngestStatus @default(pending)
+  discordChannelId String?      @map("discord_channel_id")
+  discordMessageId String?      @map("discord_message_id")
+  expiresAt        DateTime     @map("expires_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  @@index([status, expiresAt])
+  @@map("pending_ingests")
+}
+```
+
+Migration: `prisma/migrations/20261218003336_add_pending_ingests/migration.sql`.
 
 ## Edge Case yang Harus Diantisipasi
 1. **Dual-write balance**: Saat membuat Transaction, update `Account.balance` harus dalam satu transaksi DB (`prisma.$transaction`), bukan dua operasi terpisah.

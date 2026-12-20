@@ -23,8 +23,7 @@ Mengatur environment variable dan konfigurasi development agar aplikasi Next.js 
 | `DATABASE_URL` | Koneksi PostgreSQL `cashflow-pg` | `postgresql://user:pass@localhost:5432/cashflow-pg` |
 | `NEXTAUTH_SECRET` | Kunci rahasia NextAuth | `openssl rand -base64 32` |
 | `NEXTAUTH_URL` | URL aplikasi Next.js | `http://localhost:3000` |
-| `DISCORD_TOKEN` | Token bot Discord (Hermes) | `MTIzNDU2...` |
-| `DISCORD_CLIENT_ID` | Client ID aplikasi Discord | `123456789...` |
+| `BOT_API_KEY` | Bearer token untuk `/api/v1/bot/*` & `/api/v1/runway/*` (Hermes Agent eksternal + VeloPulse) | `openssl rand -hex 16` |
 | `PORT` | Port aplikasi | `3000` |
 
 ## Edge Case yang Harus Diantisipasi

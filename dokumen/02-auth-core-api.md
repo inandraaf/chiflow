@@ -26,6 +26,11 @@ Mengimplementasi autentikasi (login/register) dan core API untuk manajemen accou
 
 ## Endpoint / Server Actions
 
+> **Catatan implementasi:** CRUD Account/Transaction/Salary/Category/RecurringBill
+> diimplementasikan sebagai **Server Actions** di `app/actions/*.ts`, bukan REST
+> route. Endpoint HTTP hanya tersedia untuk mesin-ke-mesin (Bot API) — lihat
+> `04-bot-api-hermes.md`.
+
 ### Auth
 - `POST /api/auth/callback/credentials` — Login
 - `POST /api/auth/register` — Register (custom action)

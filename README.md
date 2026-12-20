@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <strong>Cashflow Runway & Recurring Bills Tracker</strong> — aplikasi pelacakan keuangan pribadi dengan fitur recurring bills dan integrasi Discord bot (Hermes).
+  <strong>Cashflow Runway & Recurring Bills Tracker</strong> — aplikasi pelacakan keuangan pribadi dengan fitur recurring bills dan integrasi REST API untuk Hermes Agent eksternal.
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
 
 ## 📋 Deskripsi
 
-Chiflow membantu Anda mengelola cashflow, melacak runway, dan mengatur tagihan berulang (recurring bills) dengan mudah. Dibangun dengan Next.js 14, PostgreSQL, Prisma ORM, dan NextAuth.js.
+Chiflow membantu Anda mengelola cashflow, melacak runway, dan mengatur tagihan berulang (recurring bills) dengan mudah. Dibangun dengan Next.js 14, PostgreSQL, Prisma ORM, dan NextAuth.js. Dilengkapi **Bot API** yang dipakai oleh **Hermes Agent eksternal** (di luar repo ini) dan **VeloPulse** untuk mencatat pengeluaran otomatis (bridge kendaraan → keuangan).
 
 ## 🚀 Tech Stack
 
@@ -33,26 +33,40 @@ Chiflow membantu Anda mengelola cashflow, melacak runway, dan mengatur tagihan b
 | **Auth** | NextAuth.js 4.24.0 (Credentials Provider) |
 | **Password Hashing** | bcryptjs |
 | **Validation** | Zod |
-| **Discord Bot** | discord.js (Hermes) |
+| **Bot API** | REST API + Bearer token (`BOT_API_KEY`) untuk Hermes Agent eksternal |
 | **PWA** | manifest.json, service worker, icons |
+| **Integrasi** | VeloPulse (bridge expense via Bot API) |
 
 ## 📁 Struktur Proyek
 
 ```
 chiflow/
 ├── prisma/
-│   ├── schema.prisma          # Database schema
+│   ├── schema.prisma          # Database schema (termasuk PendingIngest)
+│   ├── seed.ts                # Seed data awal
 │   └── migrations/            # Database migrations
 ├── src/
-│   ├── lib/                   # Utility & Prisma client
-│   └── app/                   # Next.js App Router
+│   ├── lib/                   # Prisma client, auth, bot-auth, bot-schemas, bot-format
+│   ├── services/              # ledger.service.ts, runway.service.ts
+│   ├── components/            # UI components (AppShell, ui/*)
+│   └── middleware/            # auth.ts (guard halaman web)
+├── app/                       # Next.js App Router
+│   ├── auth/                  # Login & register
+│   ├── dashboard/             # Dashboard, accounts, transactions, categories,
+│   │                          # salary, recurring-bills, bill-payments, runway
+│   └── api/
+│       ├── auth/              # NextAuth + register
+│       └── v1/
+│           ├── bot/draft/…    # HITL draft (create/patch/cancel/confirm)
+│           ├── bot/ingest/    # Bridge expense dari VeloPulse
+│           └── runway/summary # Ringkasan runway untuk bot
 ├── public/                    # Static assets (PWA icons, manifest)
 ├── dokumen/                   # Dokumentasi proyek
 │   ├── 00-overview-proyek.md
 │   ├── 01-fondasi-database.md
 │   ├── 02-auth-core-api.md
 │   ├── 03-recurring-bills.md
-│   ├── 04-discord-bot-hermes.md
+│   ├── 04-bot-api-hermes.md
 │   ├── 05-env-dev.md
 │   ├── 06-pwa.md
 │   └── 07-progress-tracking.md
@@ -97,13 +111,22 @@ DATABASE_URL="postgresql://user:password@localhost:5432/cashflow-pg"
 NEXTAUTH_SECRET="your-secret-here"
 NEXTAUTH_URL="http://localhost:3000"
 
-# Discord Bot (Hermes)
-DISCORD_TOKEN="your-discord-bot-token"
-DISCORD_CLIENT_ID="your-discord-client-id"
+# Bot / VeloPulse API auth (Authorization: Bearer <BOT_API_KEY>)
+BOT_API_KEY="your-bot-api-key-here"
 
 # App
 PORT=3000
 ```
+
+| Variabel | Kegunaan |
+|----------|----------|
+| `DATABASE_URL` | Koneksi PostgreSQL `cashflow-pg` |
+| `NEXTAUTH_SECRET` | Kunci rahasia NextAuth |
+| `NEXTAUTH_URL` | URL aplikasi Next.js |
+| `BOT_API_KEY` | Bearer token untuk `/api/v1/bot/*` dan `/api/v1/runway/*` (dipakai Hermes Agent eksternal & VeloPulse) |
+| `PORT` | Port aplikasi |
+
+> `BOT_API_KEY` **wajib** diisi. Tanpa nilai ini seluruh endpoint bot mengembalikan `500`, dan token yang salah mengembalikan `401`. Tidak ada fallback ke kredensial lain.
 
 ### 4. Setup database
 
@@ -132,6 +155,7 @@ Buka [http://localhost:3000](http://localhost:3000)
 | `npm run lint` | Jalankan ESLint |
 | `npm run prisma:generate` | Generate Prisma Client |
 | `npm run prisma:migrate` | Jalankan Prisma migration |
+| `npm run prisma:seed` | Seed data awal |
 | `npm run prisma:studio` | Buka Prisma Studio |
 
 ## 🗄️ Database Models
@@ -147,6 +171,31 @@ Buka [http://localhost:3000](http://localhost:3000)
 - **Session** — Session NextAuth
 - **VerificationToken** — Token verifikasi
 - **NextAuthAccount** — Akun OAuth NextAuth
+- **PendingIngest** (`pending_ingests`) — Staging Human-in-the-Loop untuk draft dari Hermes/VeloPulse (enum `IngestSource`, `IngestTarget`, `IngestStatus`; unique `idempotency_key`; index `[status, expiresAt]`)
+
+## 🤖 Bot API (Hermes Agent & VeloPulse)
+
+Hermes adalah **agent AI eksternal** (di luar repo ini) yang mengakses Chiflow lewat REST API. Tidak ada kode bot Discord di dalam repo — seluruh integrasi memakai Bearer token.
+
+Seluruh endpoint di bawah memakai `Authorization: Bearer <BOT_API_KEY>` (`src/lib/bot-auth.ts`, perbandingan `timingSafeEqual`).
+
+| Method | Path | Fungsi |
+|--------|------|--------|
+| POST | `/api/v1/bot/draft` | Buat draft `pending_ingests` (idempotent via `idempotency_key`, TTL 24 jam) |
+| PATCH | `/api/v1/bot/draft/[id]` | Ubah `parsed_payload` selama status `pending` (409 bila bukan) |
+| POST | `/api/v1/bot/draft/[id]/cancel` | Batalkan draft (idempotent, `already_cancelled`) |
+| POST | `/api/v1/bot/draft/[id]/confirm` | Commit ke ledger dalam satu transaksi; 410 bila kedaluwarsa, `already_confirmed` bila sudah confirmed |
+| POST | `/api/v1/bot/ingest` | Bridge langsung dari VeloPulse (expense/income, idempotent) |
+| GET | `/api/v1/runway/summary` | Ringkasan runway (`force-dynamic`, `no-store`) |
+
+Catatan perilaku:
+
+- **Single-user fallback** — bila tidak ada `user_id`/`user_email`/`discord_user_id`, sistem memakai user pertama (`orderBy createdAt asc`) di confirm, ingest, dan runway summary.
+- **Idempotency** — `idempotency_key` unik di `pending_ingests` dan `Transaction`; request duplikat mengembalikan entri yang sudah ada tanpa mengubah saldo.
+- **Draft payload** — `user_id`/`user_email`/`discord_user_id` di top-level body draft otomatis di-fold ke `parsed_payload` agar tidak hilang saat confirm.
+- **Middleware** — `middleware.ts` mengecualikan seluruh `/api/*`, sehingga endpoint bot tidak pernah di-redirect ke halaman login.
+
+Contoh request lokal ada di `test-bot.http` (gitignored karena memuat API key).
 
 ## 📊 Roadmap
 
@@ -155,9 +204,10 @@ Buka [http://localhost:3000](http://localhost:3000)
 | Phase 1 | Fondasi Database & Prisma | ✅ Selesai |
 | Phase 2 | Auth & Core API | ✅ Selesai |
 | Phase 3 | Recurring Bills | ✅ Selesai |
-| Phase 4 | Discord Bot (Hermes) | ✅ Selesai |
+| Phase 4 | Bot API untuk Hermes Agent eksternal | ✅ Selesai |
 | Phase 5 | Environment Config | ✅ Selesai |
 | Phase 6 | PWA | ✅ Selesai |
+| Phase 7 | Bot API & Human-in-the-Loop (VeloPulse) | ✅ Selesai |
 
 Lihat detail di `dokumen/07-progress-tracking.md`.
 
