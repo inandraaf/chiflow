@@ -21,7 +21,7 @@ Aplikasi fullstack untuk pelacakan cashflow, perhitungan runway (sisa waktu sebe
 | **Runway** | Perhitungan runway (hari tersisa), monthly burn, total balance |
 | **Kategori** | CRUD kategori pemasukan/pengeluaran |
 | **Tagihan Berulang** | CRUD recurring bill, hitung next due date, pembayaran atomik |
-| **Bot API** | HITL draft (`/api/v1/bot/draft`), bridge ingest VeloPulse (`/api/v1/bot/ingest`), runway summary (`/api/v1/runway/summary`) |
+| **Bot API** | HITL draft (`/api/v1/bot/draft`), bridge ingest VeloPulse (`/api/v1/bot/ingest`), daftar akun (`/api/v1/bot/accounts`), daftar transaksi (`/api/v1/bot/transactions`), runway summary (`/api/v1/runway/summary`) |
 | **Integrasi Eksternal** | Hermes Agent (REST API, Bearer `BOT_API_KEY`) & VeloPulse (bridge expense) |
 
 ## 4. Tech Stack

@@ -186,6 +186,8 @@ Seluruh endpoint di bawah memakai `Authorization: Bearer <BOT_API_KEY>` (`src/li
 | POST | `/api/v1/bot/draft/[id]/cancel` | Batalkan draft (idempotent, `already_cancelled`) |
 | POST | `/api/v1/bot/draft/[id]/confirm` | Commit ke ledger dalam satu transaksi; 410 bila kedaluwarsa, `already_confirmed` bila sudah confirmed |
 | POST | `/api/v1/bot/ingest` | Bridge langsung dari VeloPulse (expense/income, idempotent) |
+| GET | `/api/v1/bot/accounts` | Daftar akun user (`id`, `name`, `type`, `balance_idr`) untuk mapping nama → `account_id` |
+| GET | `/api/v1/bot/transactions` | Daftar transaksi per rentang waktu (`today`/`7d`/`30d`/`month`/`from`-`to`, `limit`, `type`) |
 | GET | `/api/v1/runway/summary` | Ringkasan runway (`force-dynamic`, `no-store`) |
 
 Catatan perilaku:

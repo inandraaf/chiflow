@@ -29,6 +29,8 @@
 | 2026-12-20 | Draft payload fix | `user_id`/`user_email`/`discord_user_id` di top-level body draft di-fold ke `parsed_payload` agar tidak hilang saat confirm |
 | 2026-12-20 | Fix stale Akun/Transaksi | `public/sw.js` diubah ke network-first untuk navigasi & RSC (`_rsc`), cache-first hanya untuk aset statis; `CACHE_NAME` → `chiflow-v7`; `/dashboard/*` tidak lagi di pre-cache. `sw.js` dikecualikan dari middleware. `revalidatePath` ditambahkan di confirm route |
 | 2026-12-20 | Hapus bot Discord internal | `src/bot/` (8 file) dihapus; dependency `discord.js`, `@discordjs/rest`, `dotenv` dihapus; script `npm run bot` dihapus; `DISCORD_TOKEN`/`DISCORD_CLIENT_ID` dihapus dari `.env.example`; `dokumen/04-discord-bot-hermes.md` → `04-bot-api-hermes.md`. Hermes kini agent eksternal via REST API |
+| 2026-12-21 | Bot accounts API | `GET /api/v1/bot/accounts` — daftar akun user (`id`, `name`, `type`, `balance_idr`, `is_excluded_from_runway`) agar Hermes bisa mapping nama akun → `account_id` |
+| 2026-12-21 | Bot transactions API | `GET /api/v1/bot/transactions` — daftar transaksi per rentang (`today`/`7d`/`30d`/`month`/`from`-`to`), `limit`, `type`, `account_id`, `category_id` + `totals` |
 
 ## Checklist Pengerjaan
 
@@ -80,6 +82,8 @@
 - [x] `POST /api/v1/bot/draft/[id]/cancel` — idempotent (`already_cancelled`)
 - [x] `POST /api/v1/bot/draft/[id]/confirm` — transaksi atomik, 410 bila kedaluwarsa, `already_confirmed` bila sudah confirmed
 - [x] `POST /api/v1/bot/ingest` — bridge expense/income dari VeloPulse (idempotent via `idempotencyKey`)
+- [x] `GET /api/v1/bot/accounts` — daftar akun user untuk mapping nama → `account_id` oleh Hermes
+- [x] `GET /api/v1/bot/transactions` — daftar transaksi per rentang waktu untuk Hermes
 - [x] `GET /api/v1/runway/summary` — ringkasan runway untuk bot/VeloPulse
 - [x] Single-user fallback di confirm, ingest, dan runway summary
 - [x] `tsc --noEmit` lolos
