@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { requireBotAuth } from '@/lib/bot-auth'
 import { ingestSchema } from '@/lib/bot-schemas'
+import { rateLimit } from '@/lib/rate-limit'
 import {
   commitLedgerEntry,
   LedgerError,
@@ -15,6 +16,16 @@ import { computeRunwaySummary } from '@/services/runway.service'
 export async function POST(req: Request) {
   const unauthorized = requireBotAuth(req)
   if (unauthorized) return unauthorized
+
+  // Rate limiting: 60 request per menit per API key
+  const apiKey = req.headers.get('authorization') ?? 'anonymous';
+  const limit = rateLimit(apiKey, 60, 60_000);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: 'Terlalu banyak request, coba lagi nanti' },
+      { status: 429, headers: { 'Retry-After': String(Math.ceil((limit.resetAt - Date.now()) / 1000)) } }
+    );
+  }
 
   let body: unknown
   try {

@@ -31,6 +31,8 @@
 | 2026-12-20 | Hapus bot Discord internal | `src/bot/` (8 file) dihapus; dependency `discord.js`, `@discordjs/rest`, `dotenv` dihapus; script `npm run bot` dihapus; `DISCORD_TOKEN`/`DISCORD_CLIENT_ID` dihapus dari `.env.example`; `dokumen/04-discord-bot-hermes.md` → `04-bot-api-hermes.md`. Hermes kini agent eksternal via REST API |
 | 2026-12-21 | Bot accounts API | `GET /api/v1/bot/accounts` — daftar akun user (`id`, `name`, `type`, `balance_idr`, `is_excluded_from_runway`) agar Hermes bisa mapping nama akun → `account_id` |
 | 2026-12-21 | Bot transactions API | `GET /api/v1/bot/transactions` — daftar transaksi per rentang (`today`/`7d`/`30d`/`month`/`from`-`to`), `limit`, `type`, `account_id`, `category_id` + `totals` |
+| 2026-12-22 | Health Check | `GET /api/v1/bot/health` — cek status database dan service, tidak memerlukan autentikasi bot |
+| 2026-12-22 | Rate Limiting | `src/lib/rate-limit.ts` — in-memory rate limiter per key; diterapkan di `POST /api/v1/bot/ingest` (60 req/menit per API key) |
 
 ## Checklist Pengerjaan
 
